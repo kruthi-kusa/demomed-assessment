@@ -81,14 +81,12 @@ What I would test next:
 - Confirm sensible limits for values such as age 200 or a Celsius temperature.
 - Add property-based tests for the parsers.
 
-## AI usage
+Save real API responses and replay them in tests.
+Ask someone clinical about sensible limits, such as a temperature in Celsius.
+Add property-based tests for the parsers.
+AI usage
 
-**Tool:** Claude (Anthropic). It wrote the code, the tests and a draft of this
-README from the assessment brief, and ran the deliberate-bug check above.
+I used Claude (Anthropic). It wrote the code, the tests and the first draft of this README from the brief, and helped me set up and run the project.
 
-**What it got wrong:** in the first version, if `analyze` failed partway through a
-fetch, the report from an earlier run stayed on disk, and `submit` would have
-sent it. All 110 tests passed at that point. The AI found the problem while
-re-reading its own code. It added a test that reproduced the bug, then changed
-`analyze` to delete the old report before fetching.
+Something it got wrong: in its first version, a failed analyze left the previous report on disk, so submit could have sent old results. All 110 tests at the time still passed. Claude caught it on rereading the code, added a test, and made analyze delete the old report before fetching.
 
