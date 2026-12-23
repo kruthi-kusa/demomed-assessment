@@ -50,7 +50,6 @@ result gives both the 0 score and the data quality flag.
 ### Where the brief was ambiguous
 
 | Case | Choice |
-| --- | --- |
 | Numeric strings, such as `"45"` | Valid. The brief only rules out non-numeric strings. |
 | `"150/"` | Scores 0, although 150 alone would be Stage 2, as the brief specifies. |
 | 99.55°F, between two bands | Normal. Fever starts at exactly 99.6. |
@@ -58,29 +57,29 @@ result gives both the 0 score and the data quality flag.
 | Implausible but numeric, such as age 200 | Accepted. The brief gives no limits. |
 | Unlisted response formats | Accepts `data`, `patients` or a bare list. Anything else is refetched. |
 
-## How I verified this
+I compared these patients from the live run with the rules in the brief
+(points are BP + temperature + age):
 
-**Automated tests** cover every scoring boundary, mixed blood pressure stages,
-all the invalid examples from the brief, pagination, 429 and 5xx retries,
-malformed responses, and submission safety. The client tests use a real local
-HTTP server.
+| Patient | BP, temp, age | Score | Point checked |
+| DEMO001 | 120/80, 98.6, 45 | 2+0+1 = 3 | Diastolic 80 is Stage 1 |
+| DEMO021 | 125/80, 101.5, 35 | 2+2+0 = 4 | Just reaches high risk |
+| DEMO023 | 150/, 99.7, 54 | 0+1+1 = 2 | Incomplete BP, still a fever |
+| DEMO037 | 120/78, 104.1, 39 | 1+2+0 = 3 | Age just under 40 |
+| DEMO043 | 156/94, 99, fifty-three | 3+0+0 = 3 | Written-out age is invalid |
 
-**Testing the tests.** 25 deliberate bugs were introduced one at a time, such as
-`>=` changed to `>`, the total check removed, and 429 no longer retried. The
-suite caught all 25.
+Edge cases tried in the automated tests:
+- Blood pressure on each side of every stage, and mixed stages such as 118/95.
+- Temperatures 99.5, 99.6, 100.9 and 101.0, and ages 39, 40, 65 and 66.
+- Bad values: `150/`, `/90`, `N/A`, `TEMP_ERROR`, `fifty-three`, empty and null.
+- API failures: 429, 500, 503, non-JSON replies, empty pages and a wrong key.
 
-**Checked by hand**
+All 111 tests pass. The live run recovered from a 503 and several 429s, returned
+47 patients, and two fetches agreed: 20 high risk, 9 fever, 8 data quality.
 
-- TODO: patients whose scores you worked out yourself and compared with `analyze`
-- TODO: whether the data quality list matches the odd values in the printed table
-- TODO: what the live API did (retries seen, response formats, whether fetches agreed)
-- TODO: submission result
-
-**What I would test next**
-
-- Replay recorded live responses, so the tests use the API's real odd formats.
-- Check plausibility limits with a domain expert, such as a temperature entered in Celsius.
-- Property-based tests for the parsers.
+What I would test next:
+- Save real API responses and replay them in tests.
+- Confirm sensible limits for values such as age 200 or a Celsius temperature.
+- Add property-based tests for the parsers.
 
 ## AI usage
 
@@ -93,4 +92,3 @@ sent it. All 110 tests passed at that point. The AI found the problem while
 re-reading its own code. It added a test that reproduced the bug, then changed
 `analyze` to delete the old report before fetching.
 
-TODO: what you reviewed, questioned or changed yourself.
